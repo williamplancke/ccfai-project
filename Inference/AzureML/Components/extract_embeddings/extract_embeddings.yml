@@ -1,0 +1,16 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+name: extract_embeddings
+display_name: Extract Cat Embeddings
+version: 1
+type: command
+inputs:
+  dataset:
+    type: uri_folder
+outputs:
+  embeddings:
+    type: uri_folder
+code: .
+environment: azureml:cat-identification:1
+command: >-
+  python extract_embeddings.py
+  --dataset ${{inputs.dataset}} --output ${{outputs.embeddings}}

@@ -1,0 +1,18 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+name: evaluate_classifier
+display_name: Evaluate Cat Classifier
+version: 1
+type: command
+inputs:
+  embeddings:
+    type: uri_folder
+  model:
+    type: uri_folder
+outputs:
+  results:
+    type: uri_folder
+code: .
+environment: azureml:cat-identification:1
+command: >-
+  python evaluate_classifier.py
+  --embeddings ${{inputs.embeddings}} --model ${{inputs.model}} --output ${{outputs.results}}

@@ -35,13 +35,16 @@ def fetch_desired_properties(iothub_client):
 def fetch_reported_properties(iothub_client):
     return iothub_client.get_twin()["reported"]
 def update_config(iothub_client, prev_config):
-    config = prev_config
+    config = prev_config.copy()
     desired = fetch_desired_properties(iothub_client)
-    reported = fetch_reported_properties(iothub_client)
-    for sublist in [RELEVANT_PROPERTIES, prev_config.keys()]: # To make sure properties that aren't in the twin config, but are in the local config                                                            # don't get lost.
-        for setting in sublist:
-            if desired.get(setting, prev_config.get(setting, None)) != reported.get(setting, prev_config.get(setting, None)):
-                config[setting] = desired[setting]
+
+    for setting in RELEVANT_PROPERTIES:
+        if type(desired[setting]) == int and desired[setting] <= 0:
+            print(f"{ValueError}: invalid setting value: {desired[setting]}")
+            continue
+        if setting in desired:
+            config[setting] = desired[setting]
+
     return config
 def publish_config(iothub_client, config):
     iothub_client.patch_twin_reported_properties(config)
@@ -193,6 +196,8 @@ def main(connection_string):
         iothub_client, recent_events, config = initialise_config(
             iothub_client
         )
+        config = update_config(iothub_client, config)
+        publish_config(iothub_client, config)
         while True:
             if (
                 time.monotonic()

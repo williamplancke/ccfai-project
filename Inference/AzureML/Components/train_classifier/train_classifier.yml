@@ -1,0 +1,16 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+name: train_classifier
+display_name: Train Cat Classifier
+version: 1
+type: command
+inputs:
+  embeddings:
+    type: uri_folder
+outputs:
+  model:
+    type: uri_folder
+code: .
+environment: azureml:cat-identification:1
+command: >-
+  python train_classifier.py
+  --embeddings ${{inputs.embeddings}} --output ${{outputs.model}}

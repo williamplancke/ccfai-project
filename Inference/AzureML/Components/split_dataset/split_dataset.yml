@@ -1,0 +1,30 @@
+
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+
+name: split_dataset
+display_name: Split Cat Dataset
+version: 1
+type: command
+
+description: Splits a labeled cat image dataset into training and testing sets.
+
+inputs:
+  dataset:
+    type: uri_folder
+
+outputs:
+  train_output:
+    type: uri_folder
+
+  test_output:
+    type: uri_folder
+
+code: .
+
+environment: azureml://registries/azureml/environments/sklearn-1.5/versions/58
+
+command: >-
+  python split_dataset.py
+  --dataset ${{inputs.dataset}}
+  --train-output ${{outputs.train_output}}
+  --test-output ${{outputs.test_output}}
