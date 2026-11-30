@@ -1,5 +1,5 @@
 import picamera2
-import time, shutil
+import time, shutil, os
 from pathlib import Path
 from Data.storage_management import delete_old_assets, get_data
 from Inference.cat_detection import check_cat_presence
@@ -35,6 +35,8 @@ def main(model):
     while True:
         if local_state == "on":
             filename = f"Data/RawPictures/{time.time_ns()}.jpg"
+            if not os.path.isdir("Data/RawPictures"):
+                os.mkdir("Data/RawPictures")
             camera.capture_file(filename)
             prediction = check_cat_presence(model, filename)
             if CAT_CLASS in prediction.boxes.cls:

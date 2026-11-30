@@ -5,7 +5,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 def get_data(category):
     if not isinstance(category, str):
         raise TypeError("Passed category must be a string")
-    category = category.lower().strip().capitalize()
     return os.listdir(PROJECT_ROOT / "Data" / category)
 
 def delete_old_assets(category, amount_keeping, keep_newest = True):
