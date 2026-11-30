@@ -1,0 +1,21 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+name: infer_cats
+display_name: Identify Cats
+version: 1
+type: command
+is_deterministic: false
+inputs:
+  dataset:
+    type: uri_folder
+  model:
+    type: custom_model
+outputs:
+  results:
+    type: uri_folder
+code: .
+environment: azureml:cat-identification:1
+command: >-
+  python infer_cats.py
+  --dataset ${{inputs.dataset}}
+  --model ${{inputs.model}}
+  --output ${{outputs.results}}

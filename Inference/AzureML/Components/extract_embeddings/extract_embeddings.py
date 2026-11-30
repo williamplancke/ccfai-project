@@ -9,7 +9,7 @@ from PIL import Image, ImageOps
 from transformers import AutoImageProcessor, AutoModel
 
 MODEL_NAME = "AvitoTech/DINO-v2-small-for-animal-identification"
-MODEL_REVISION = "33aa80439ff9722b46e64c2724b99f1e7d06cba5"
+MODEL_REVISION = "a3ea88f20537d9c605da65894243ab68469db1bd" # Commit of the HF repository
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 
 
