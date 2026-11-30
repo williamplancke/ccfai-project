@@ -1,0 +1,13 @@
+services:
+     dashboard:
+       build: ./Dashboard
+       ports:
+         - "127.0.0.1:8501:8501"
+       environment:
+         AZURE_FUNCTION_BASE_URL: ${AZURE_FUNCTION_BASE_URL}
+         AZURE_FUNCTION_KEY: ${AZURE_FUNCTION_KEY}
+         IOT_DEVICE_ID: ${IOT_DEVICE_ID}
+     iot-hub-service:
+       build: ./Communication
+       environment:
+         IOTDEVICE_CONNECTION_STRING: ${IOTDEVICE_CONNECTION_STRING}
