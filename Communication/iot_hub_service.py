@@ -39,11 +39,13 @@ def update_config(iothub_client, prev_config):
     desired = fetch_desired_properties(iothub_client)
 
     for setting in RELEVANT_PROPERTIES:
-        if type(desired[setting]) == int and desired[setting] <= 0:
-            print(f"{ValueError}: invalid setting value: {desired[setting]}")
+        if setting not in desired:
             continue
-        if setting in desired:
-            config[setting] = desired[setting]
+        value = desired[setting]
+        if type(value) is not int or value <= 0:
+            print(f"Ignoring invalid desired property {setting}: expected a positive integer")
+            continue
+        config[setting] = value
 
     return config
 def publish_config(iothub_client, config):

@@ -1,5 +1,5 @@
 import picamera2
-import time, shutil, os
+import time, shutil
 from pathlib import Path
 from Data.storage_management import delete_old_assets, get_data
 from Inference.cat_detection import check_cat_presence
@@ -25,6 +25,11 @@ def change_interval(interval: int) -> int:
     local_interval = interval
     return interval
 def main(model):
+    raw_pictures = PROJECT_ROOT / "Data" / "RawPictures"
+    cat_pictures = PROJECT_ROOT / "Data" / "CatPictures"
+    raw_pictures.mkdir(parents=True, exist_ok=True)
+    cat_pictures.mkdir(parents=True, exist_ok=True)
+
     camera = picamera2.Picamera2()
     config = camera.create_still_configuration(
         main={"size": (640, 480), "format": "RGB888"},
@@ -34,13 +39,11 @@ def main(model):
     camera.start()
     while True:
         if local_state == "on":
-            filename = f"Data/RawPictures/{time.time_ns()}.jpg"
-            if not os.path.isdir("Data/RawPictures"):
-                os.mkdir("Data/RawPictures")
-            camera.capture_file(filename)
-            prediction = check_cat_presence(model, filename)
+            filename = raw_pictures / f"{time.time_ns()}.jpg"
+            camera.capture_file(str(filename))
+            prediction = check_cat_presence(model, str(filename))
             if CAT_CLASS in prediction.boxes.cls:
-                shutil.copy(filename, PROJECT_ROOT / "Data" / "CatPictures")
+                shutil.copy(filename, cat_pictures / filename.name)
             if len(get_data("RawPictures")) > AMOUNT_OF_DATA_KEPT:
                 delete_old_assets("RawPictures", AMOUNT_OF_DATA_KEPT)
         time.sleep(local_interval)
