@@ -1,0 +1,3 @@
+azure-iot-device
+azure-storage-blob
+python-dotenv
