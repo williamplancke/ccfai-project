@@ -4,3 +4,4 @@ Data/RawPictures/
 Data/CatPictures/
 *__pycache__
 Inference/Models/
+/logs/

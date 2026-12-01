@@ -10,7 +10,8 @@ import dotenv
 import os
 import time
 import mimetypes
-
+import logging
+from logging.handlers import RotatingFileHandler
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CATPICTURES = PROJECT_ROOT / "Data" / "CatPictures"
@@ -25,6 +26,7 @@ TRANSIENT_TWIN_ERRORS = (
 
 
 def handle_method_request(method_request, iothub_client):
+    logging.info("Handling direct method")
     output_data = {"error": "Unknown method"}
     status = 404
 
@@ -52,14 +54,14 @@ def update_config(iothub_client, prev_config):
             continue
         value = desired[setting]
         if type(value) is not int or value <= 0:
-            print(f"Ignoring invalid desired property {setting}: expected a positive integer")
+            logging.error(f"Ignoring invalid desired property {setting}: expected a positive integer")
             continue
         config[setting] = value
 
     return config
 def publish_config(iothub_client, config):
     iothub_client.patch_twin_reported_properties(config)
-    print("Published config")
+    logging.info("Published config")
     return
 def get_catphotos():
     return [
@@ -76,7 +78,7 @@ def upload_catphotos(iothub_client):
     if not pictures:
         return
 
-    print(f"\nUploading {len(pictures)} pictures")
+    logging.info("Uploading %d pictures", len(pictures))
 
     uploaded_count = 0
 
@@ -90,8 +92,7 @@ def upload_catphotos(iothub_client):
             )
 
         except Exception as ex:
-            print(f"Failed to obtain SAS for {blob_name}: "
-                  f"{type(ex).__name__}")
+            logging.warning("Failed to obtain SAS for %s: %s", blob_name, type(ex).__name__)
             continue
 
         success = False
@@ -106,7 +107,7 @@ def upload_catphotos(iothub_client):
                 blob_info["sasToken"]
             )
 
-            print(f"\nUploading file: {path_to_file}")
+            logging.info("Uploading file: %s", path_to_file)
 
             content_type = (
                 mimetypes.guess_type(blob_name)[0] # Tries to derive the content-type (needed to send a request) from the filename
@@ -152,8 +153,7 @@ def upload_catphotos(iothub_client):
 
             except Exception as ex:
                 success = False
-                print(f"Notification failed: "
-                      f"{type(ex).__name__}")
+                logging.warning("Upload notification failed for %s: %s", blob_name, type(ex).__name__)
 
         # Only delete the image if upload and notification succeeded
         if success:
@@ -161,16 +161,15 @@ def upload_catphotos(iothub_client):
 
             try:
                 path_to_file.unlink()
-                print(f"Successfully uploaded and removed {blob_name}")
+                logging.info("Successfully uploaded and removed %s", blob_name)
 
             except OSError:
-                print(f"Failed to remove local file: {blob_name}")
+                logging.warning("Failed to remove local file: %s", blob_name)
 
         else:
-            print(f"Upload failed: {blob_name} ({description})")
+            logging.warning("Upload failed: %s (%s)", blob_name, description)
 
-    print(f"\nSuccessfully uploaded "
-          f"{uploaded_count}/{len(pictures)} pictures")
+    logging.info("Successfully uploaded %d/%d pictures", uploaded_count, len(pictures))
 
 
 def initialise_config(iothub_client):
@@ -201,7 +200,7 @@ def main(connection_string):
     )
     try:
         iothub_client.connect()
-        print("Connected to Azure IoT Hub")
+        logging.info("Connected to Azure IoT Hub")
 
         iothub_client, recent_events, config = initialise_config(
             iothub_client
@@ -213,7 +212,7 @@ def main(connection_string):
                     updated_config = update_config(iothub_client, config)
                     publish_config(iothub_client, updated_config)
                 except TRANSIENT_TWIN_ERRORS as ex:
-                    print(f"Device twin refresh failed ({type(ex).__name__}); keeping current config")
+                    logging.warning("Device twin refresh failed (%s); keeping current config", type(ex).__name__)
                     delay = min(CONFIG_RETRY_INTERVAL, config["config_update_interval"])
                 else:
                     config = updated_config
@@ -233,16 +232,31 @@ def main(connection_string):
             time.sleep(1)
 
     except KeyboardInterrupt:
-        print("\nShutting down IoT device")
+        logging.info("Shutting down IoT device")
 
     finally:
         iothub_client.shutdown()
-        print("Disconnected from Azure IoT Hub")
+        logging.info("Disconnected from Azure IoT Hub")
+
+
+def configure_logging():
+    handlers = [logging.StreamHandler()]
+    log_file = os.environ.get("IOT_HUB_LOG_FILE")
+    if log_file:
+        handlers.append(RotatingFileHandler(
+            log_file, maxBytes=2 * 1024 * 1024, backupCount=3, encoding="utf-8"
+        ))
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        handlers=handlers,
+    )
+    logging.getLogger("azure").setLevel(logging.WARNING)
 
 
 if __name__ == "__main__":
     dotenv.load_dotenv(PROJECT_ROOT / ".env")
-
+    configure_logging()
     connection_string = os.environ.get(
         "IOTDEVICE_CONNECTION_STRING"
     )

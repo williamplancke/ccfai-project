@@ -12,5 +12,7 @@ services:
        restart: on-failure
        volumes:
          - ./Data/CatPictures:/Data/CatPictures
+         - ./logs:/logs
        environment:
          IOTDEVICE_CONNECTION_STRING: ${IOTDEVICE_CONNECTION_STRING}
+         IOT_HUB_LOG_FILE: /logs/iot_hub_service.log
