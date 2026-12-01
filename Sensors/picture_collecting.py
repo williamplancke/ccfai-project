@@ -24,6 +24,16 @@ def change_interval(interval: int) -> int:
         raise ValueError("Requested interval must be greater than 0")
     local_interval = interval
     return interval
+
+def queue_cat_picture(filename: Path, cat_pictures: Path):
+    queued = cat_pictures / filename.name
+    pending = queued.with_suffix(".tmp")
+    try:
+        shutil.copyfile(filename, pending)
+        pending.replace(queued)
+    finally:
+        pending.unlink(missing_ok=True)
+
 def main(model):
     raw_pictures = PROJECT_ROOT / "Data" / "RawPictures"
     cat_pictures = PROJECT_ROOT / "Data" / "CatPictures"
@@ -43,7 +53,7 @@ def main(model):
             camera.capture_file(str(filename))
             prediction = check_cat_presence(model, str(filename))
             if CAT_CLASS in prediction.boxes.cls:
-                shutil.copy(filename, cat_pictures / filename.name)
+                queue_cat_picture(filename, cat_pictures)
             if len(get_data("RawPictures")) > AMOUNT_OF_DATA_KEPT:
                 delete_old_assets("RawPictures", AMOUNT_OF_DATA_KEPT)
         time.sleep(local_interval)

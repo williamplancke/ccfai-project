@@ -26,6 +26,13 @@ def extract_embedding(image_path, processor, model):
 
 
 def main(dataset, model_path, output):
+    pictures = sorted(
+        path for path in dataset.rglob('*')
+        if path.suffix.lower() in IMAGE_EXTENSIONS and path.is_file()
+    )
+    if not pictures:
+        raise ValueError(f'No input images found in {dataset}; supply captured JPG or PNG files')
+
     with (model_path / 'metadata.json').open() as file:
         metadata = json.load(file)
 
@@ -36,20 +43,13 @@ def main(dataset, model_path, output):
     if classifier.n_features_in_ != metadata['embedding_dimension']:
         raise ValueError('Classifier and embedding dimensions do not match')
 
-    output.mkdir(parents=True, exist_ok=True)
-    pictures = []
-    for picture in sorted(dataset.rglob('*')):
-        if picture.is_file() and picture.suffix.lower() in IMAGE_EXTENSIONS:
-            pictures.append(picture)
-
-    if pictures:
-        processor = AutoImageProcessor.from_pretrained(
-            metadata['model_name'], revision=metadata['model_revision']
-        )
-        model = AutoModel.from_pretrained(
-            metadata['model_name'], revision=metadata['model_revision']
-        )
-        model.eval()
+    processor = AutoImageProcessor.from_pretrained(
+        metadata['model_name'], revision=metadata['model_revision']
+    )
+    model = AutoModel.from_pretrained(
+        metadata['model_name'], revision=metadata['model_revision']
+    )
+    model.eval()
 
     results = []
     failed = 0
@@ -60,6 +60,7 @@ def main(dataset, model_path, output):
         except OSError as ex:
             results.append({'image': filename, 'cat_id': None,
                             'status': 'error', 'error': str(ex)})
+            print(f'{filename}: could not read image ({ex})')
             failed += 1
             continue
 
@@ -68,6 +69,7 @@ def main(dataset, model_path, output):
                         'status': 'ok', 'error': None})
         print(f'{filename}: {prediction}')
 
+    output.mkdir(parents=True, exist_ok=True)
     with (output / 'predictions.json').open('w') as file:
         json.dump(results, file, indent=4)
 
@@ -77,6 +79,8 @@ def main(dataset, model_path, output):
         writer.writerows(results)
 
     print(f'Classified {len(pictures) - failed}/{len(pictures)} images')
+    if failed == len(pictures):
+        raise ValueError('No input image could be classified')
 
 
 if __name__ == '__main__':

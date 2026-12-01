@@ -9,5 +9,8 @@ services:
          IOT_DEVICE_ID: ${IOT_DEVICE_ID}
      iot-hub-service:
        build: ./Communication
+       restart: on-failure
+       volumes:
+         - ./Data/CatPictures:/Data/CatPictures
        environment:
          IOTDEVICE_CONNECTION_STRING: ${IOTDEVICE_CONNECTION_STRING}

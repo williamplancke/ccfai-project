@@ -3,9 +3,12 @@ from pathlib import Path
 from executorch.runtime import Runtime
 import executorch
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+MODEL_DIR = PROJECT_ROOT / "Inference" / "Models" / "yolo26n_executorch_model"
+
+
 def get_model():
     return YOLO(
-        PROJECT_ROOT / "Inference" / "Models" / "yolo26n_executorch_model",
+        MODEL_DIR,
         task="detect"
     )
 

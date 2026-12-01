@@ -1,4 +1,8 @@
 from azure.iot.device import IoTHubDeviceClient, MethodResponse
+from azure.iot.device.exceptions import (
+    ConnectionDroppedError, ConnectionFailedError, NoConnectionError,
+    OperationCancelled, OperationTimeout,
+)
 from azure.storage.blob import BlobClient, ContentSettings
 from azure.core.exceptions import AzureError
 from pathlib import Path
@@ -13,6 +17,11 @@ CATPICTURES = PROJECT_ROOT / "Data" / "CatPictures"
 
 RELEVANT_PROPERTIES = ["upload_interval", "config_update_interval"]
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
+CONFIG_RETRY_INTERVAL = 5
+TRANSIENT_TWIN_ERRORS = (
+    ConnectionDroppedError, ConnectionFailedError, NoConnectionError,
+    OperationCancelled, OperationTimeout,
+)
 
 
 def handle_method_request(method_request, iothub_client):
@@ -53,7 +62,10 @@ def publish_config(iothub_client, config):
     print("Published config")
     return
 def get_catphotos():
-    return list(CATPICTURES.iterdir())
+    return [
+        path for path in CATPICTURES.iterdir()
+        if path.suffix.lower() in IMAGE_EXTENSIONS and path.is_file()
+    ]
 
 def get_catphoto_count():
     return len(get_catphotos())
@@ -165,8 +177,6 @@ def initialise_config(iothub_client):
 
     initialisation_time = time.monotonic()
 
-    events = ["catphoto_transmission", "config_update"]
-
     iothub_client.on_method_request_received = (
         lambda request: handle_method_request(
             request,
@@ -175,13 +185,11 @@ def initialise_config(iothub_client):
     )
 
     # Track when each periodic event last occurred
-    recent_events = {}
+    recent_events = {"catphoto_transmission": initialisation_time}
     config = {
-        "upload_interval": 5 ,# * 60,
-        "config_update_interval": 5 ,# * 60
+        "upload_interval": 5,
+        "config_update_interval": 5,
     }
-    for event in events:
-        recent_events[event] = initialisation_time
 
     return iothub_client, recent_events, config
 
@@ -198,9 +206,20 @@ def main(connection_string):
         iothub_client, recent_events, config = initialise_config(
             iothub_client
         )
-        config = update_config(iothub_client, config)
-        publish_config(iothub_client, config)
+        next_config_update = time.monotonic()
         while True:
+            if time.monotonic() >= next_config_update:
+                try:
+                    updated_config = update_config(iothub_client, config)
+                    publish_config(iothub_client, updated_config)
+                except TRANSIENT_TWIN_ERRORS as ex:
+                    print(f"Device twin refresh failed ({type(ex).__name__}); keeping current config")
+                    delay = min(CONFIG_RETRY_INTERVAL, config["config_update_interval"])
+                else:
+                    config = updated_config
+                    delay = config["config_update_interval"]
+                next_config_update = time.monotonic() + delay
+
             if (
                 time.monotonic()
                 - recent_events["catphoto_transmission"]
@@ -209,18 +228,6 @@ def main(connection_string):
                 upload_catphotos(iothub_client)
 
                 recent_events["catphoto_transmission"] = (
-                    time.monotonic()
-                )
-            if (
-                time.monotonic()
-                - recent_events["config_update"]
-                >= config["config_update_interval"]
-            ):
-                print("Config before update:",config)
-                config = update_config(iothub_client, config)
-                print("Config after update:",config)
-                publish_config(iothub_client, config)
-                recent_events["config_update"] = (
                     time.monotonic()
                 )
             time.sleep(1)
