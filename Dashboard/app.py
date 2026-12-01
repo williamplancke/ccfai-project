@@ -1,4 +1,5 @@
 import os
+import logging
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
@@ -22,6 +23,12 @@ def function_endpoint(base_url: str, device_id: str) -> str:
 
 
 def main():
+    logging.basicConfig(
+        filename=os.getenv("DASHBOARD_LOG_FILE", "dashboard.log"),
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        encoding="utf-8",
+    )
     st.set_page_config(page_title="Cat Camera Configuration")
     st.title("Cat Camera Configuration")
 
@@ -31,12 +38,16 @@ def main():
     device_id = os.getenv("IOT_DEVICE_ID", "").strip()
 
     if not all((base_url, function_key, device_id)):
-        st.error("Set AZURE_FUNCTION_BASE_URL, AZURE_FUNCTION_KEY, and IOT_DEVICE_ID before starting the dashboard.")
+        env_var_error_message = "Set AZURE_FUNCTION_BASE_URL, AZURE_FUNCTION_KEY, and IOT_DEVICE_ID before starting the dashboard."
+        st.error(env_var_error_message)
+        logging.error(env_var_error_message)
         return
     try:
         endpoint = function_endpoint(base_url, device_id)
     except ValueError:
-        st.error("AZURE_FUNCTION_BASE_URL must be an HTTPS Function App URL without a path or query.")
+        route_error_message = "AZURE_FUNCTION_BASE_URL must be an HTTPS Function App URL without a path or query."
+        st.error(route_error_message)
+        logging.error(route_error_message)
         return
 
     st.text(f"Device: {device_id}")
@@ -65,7 +76,9 @@ def main():
         if value is not None
     }
     if not patch:
-        st.warning("Enter at least one interval before submitting.")
+        null_error_message = "Enter at least one interval before submitting."
+        st.warning(null_error_message)
+        logging.warning(null_error_message)
         return
 
     try:
@@ -78,28 +91,44 @@ def main():
                 allow_redirects=False,
             )
     except requests.exceptions.Timeout:
-        st.error("The Azure Function timed out. Check the device twin before retrying.")
+        timeout_error_message = "The Azure Function timed out. Check the device twin before retrying."
+        st.error(timeout_error_message)
+        logging.error(timeout_error_message)
         return
     except requests.exceptions.RequestException:
-        st.error("Could not reach the Azure Function.")
+        connection_error_message = "Could not reach the Azure Function."
+        st.error(connection_error_message)
+        logging.error(connection_error_message)
         return
 
     if response.status_code in (400, 422):
-        st.error(f"The Azure Function rejected these settings (HTTP {response.status_code}).")
+        input_validation_error_message = f"The Azure Function rejected these settings (HTTP {response.status_code})."
+        st.error(input_validation_error_message)
+        logging.error(input_validation_error_message)
     elif response.status_code in (401, 403):
-        st.error("The Azure Function denied access. Check the dashboard's Function key and app access settings.")
+        authorization_error_message = "The Azure Function denied access. Check the dashboard's Function key and app access settings."
+        st.error(authorization_error_message)
+        logging.error(authorization_error_message)
     elif response.status_code != 200:
-        st.error(f"The Azure Function returned HTTP {response.status_code}.")
+        arbitrary_error_message = f"The Azure Function returned HTTP {response.status_code}."
+        st.error(arbitrary_error_message)
+        logging.error(arbitrary_error_message)
     else:
         try:
             desired = response.json()
         except ValueError:
-            st.error("The Azure Function returned an unexpected response. Check the device twin before retrying.")
+            bad_response_error_message = "The Azure Function returned an unexpected response. Check the device twin before retrying."
+            st.error(bad_response_error_message)
+            logging.error(bad_response_error_message)
             return
         if not isinstance(desired, dict):
-            st.error("The Azure Function did not return the desired properties. Check the device twin before retrying.")
+            bad_properties_error_message = "The Azure Function did not return the desired properties. Check the device twin before retrying."
+            st.error(bad_properties_error_message)
+            logging.error(bad_properties_error_message)
             return
-        st.success("Desired settings saved in IoT Hub. The device will apply them the next time it checks for configuration while online.")
+        success_message = "Desired settings saved in IoT Hub. The device will apply them the next time it checks for configuration while online."
+        st.success(success_message)
+        logging.info(success_message)
         st.json({name: desired[name] for name in ("upload_interval", "config_update_interval") if name in desired})
 
 

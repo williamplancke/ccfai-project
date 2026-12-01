@@ -18,7 +18,7 @@ The camera and local inference run on the Pi host. The uploader container shares
 
 ### Uploader logs
 
-After rebuilding the uploader, use `docker compose logs -f iot-hub-service` to follow its output. Compose also writes a rotating copy to `logs/iot_hub_service.log` on the Pi. Use `tail -F logs/iot_hub_service.log` to follow the file across rotations.
+The uploader writes to `logs/iot_hub_service.log` on the Pi. Use `tail -f logs/iot_hub_service.log` to follow it.
 
 ### Verify cloud inference
 

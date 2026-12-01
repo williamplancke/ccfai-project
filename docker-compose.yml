@@ -3,10 +3,13 @@ services:
        build: ./Dashboard
        ports:
          - "127.0.0.1:8501:8501"
+       volumes:
+         - ./logs:/logs
        environment:
          AZURE_FUNCTION_BASE_URL: ${AZURE_FUNCTION_BASE_URL}
          AZURE_FUNCTION_KEY: ${AZURE_FUNCTION_KEY}
          IOT_DEVICE_ID: ${IOT_DEVICE_ID}
+         DASHBOARD_LOG_FILE: /logs/dashboard.log
      iot-hub-service:
        build: ./Communication
        restart: on-failure

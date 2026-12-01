@@ -11,7 +11,6 @@ import os
 import time
 import mimetypes
 import logging
-from logging.handlers import RotatingFileHandler
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CATPICTURES = PROJECT_ROOT / "Data" / "CatPictures"
@@ -239,24 +238,14 @@ def main(connection_string):
         logging.info("Disconnected from Azure IoT Hub")
 
 
-def configure_logging():
-    handlers = [logging.StreamHandler()]
-    log_file = os.environ.get("IOT_HUB_LOG_FILE")
-    if log_file:
-        handlers.append(RotatingFileHandler(
-            log_file, maxBytes=2 * 1024 * 1024, backupCount=3, encoding="utf-8"
-        ))
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(message)s",
-        handlers=handlers,
-    )
-    logging.getLogger("azure").setLevel(logging.WARNING)
-
-
 if __name__ == "__main__":
     dotenv.load_dotenv(PROJECT_ROOT / ".env")
-    configure_logging()
+    logging.basicConfig(
+        filename=os.getenv("IOT_HUB_LOG_FILE", "iot_hub_service.log"),
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        encoding="utf-8",
+    )
     connection_string = os.environ.get(
         "IOTDEVICE_CONNECTION_STRING"
     )
