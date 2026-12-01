@@ -1,6 +1,7 @@
 import argparse
 import csv
 import json
+import time
 from pathlib import Path
 
 import joblib
@@ -68,12 +69,13 @@ def main(dataset, model_path, output):
         results.append({'image': filename, 'cat_id': str(prediction),
                         'status': 'ok', 'error': None})
         print(f'{filename}: {prediction}')
-
+    local_time = time.localtime()
+    timestamp = f"{local_time.tm_hour}-{local_time.tm_min}-{local_time.tm_sec}-{local_time.tm_mday}-{local_time.tm_mon}-{local_time.tm_year}"
     output.mkdir(parents=True, exist_ok=True)
-    with (output / 'predictions.json').open('w') as file:
+    with (output / f'{timestamp}-predictions.json').open('w') as file:
         json.dump(results, file, indent=4)
 
-    with (output / 'predictions.csv').open('w', newline='') as file:
+    with (output / f'{timestamp}-predictions.csv').open('w', newline='') as file:
         writer = csv.DictWriter(file, fieldnames=['image', 'cat_id', 'status', 'error'])
         writer.writeheader()
         writer.writerows(results)

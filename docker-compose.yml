@@ -19,3 +19,8 @@ services:
        environment:
          IOTDEVICE_CONNECTION_STRING: ${IOTDEVICE_CONNECTION_STRING}
          IOT_HUB_LOG_FILE: /logs/iot_hub_service.log
+     handler:
+       build: .
+       volumes:
+        - ./Data/RawPictures: /
+       
